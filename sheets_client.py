@@ -144,19 +144,17 @@ class SheetsClient:
         except Exception:
             pass
     
-    def ecrire_ticket(self, nom_onglet, ticket):
+    def ecrire_tickets_batch(self, nom_onglet, tickets):
+        if not tickets:
+            return
+        
         try:
-            # Preparer les donnees
-            valeurs = [[ticket['sujet'], ticket['urgence'], ticket['synthese']]]
-            
-            # Ecrire les donnees
             self.service.spreadsheets().values().append(
                 spreadsheetId=self.sheet_id,
                 range=f"{nom_onglet}!A2",
                 valueInputOption='RAW',
                 insertDataOption='INSERT_ROWS',
-                body={'values': valeurs}
+                body={'values': tickets}
             ).execute()
-            
         except Exception:
             pass

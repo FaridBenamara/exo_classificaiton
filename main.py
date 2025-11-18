@@ -60,10 +60,9 @@ def main():
         
         print(f"\n{len(message_ids)} tickets a traiter\n")
         
-        # Statistiques
-        stats = {cat: [] for cat in config.CATEGORIES}
+        # Collecter tous les tickets
+        tickets_par_categorie = {cat: [] for cat in config.CATEGORIES}
         temps_debut = time.time()
-        tickets_traites = 0
         
         # Traiter chaque message
         for i, msg_id in enumerate(message_ids, 1):
@@ -74,15 +73,8 @@ def main():
                 
                 resultat = analyzer.analyser_ticket(email['sujet'], email['contenu'])
                 
-                ticket_data = {
-                    'sujet': email['sujet'],
-                    'urgence': resultat['urgence'],
-                    'synthese': resultat['synthese']
-                }
-                
-                sheets.ecrire_ticket(resultat['categorie'], ticket_data)
-                stats[resultat['categorie']].append(ticket_data)
-                tickets_traites += 1
+                ticket_data = [email['sujet'], resultat['urgence'], resultat['synthese']]
+                tickets_par_categorie[resultat['categorie']].append(ticket_data)
                 
                 print(f"[{i}/{len(message_ids)}] {resultat['categorie']} - {resultat['urgence']}")
                 
@@ -95,14 +87,17 @@ def main():
                 print(f"[{i}/{len(message_ids)}] Erreur: {e}")
                 continue
         
-        # Resume
-        temps_total = time.time() - temps_debut
-        print(f"\n{tickets_traites}/{len(message_ids)} tickets traites en {temps_total:.0f}s")
-        
-        # Stats par categorie
-        for categorie, tickets in stats.items():
+        # Ecrire tous les tickets d'un coup
+        print("\nEcriture dans le sheet...")
+        total = 0
+        for categorie, tickets in tickets_par_categorie.items():
             if tickets:
+                sheets.ecrire_tickets_batch(categorie, tickets)
+                total += len(tickets)
                 print(f"  {categorie}: {len(tickets)}")
+        
+        temps_total = time.time() - temps_debut
+        print(f"\n{total}/{len(message_ids)} tickets traites en {temps_total:.0f}s")
         
         print(f"\nhttps://docs.google.com/spreadsheets/d/{config.GOOGLE_SHEET_ID}")
         
